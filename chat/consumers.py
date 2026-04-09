@@ -29,7 +29,9 @@ class ChatConsumer(WebSocketAuthMixin, AsyncWebsocketConsumer):
 
         if self.is_anonymous:
             session = self.scope.get("session")
-            session_key = getattr(session, "session_key", None)
+            # Access _session_key directly to avoid triggering session.create(),
+            # which would generate a brand-new key that won't match any stored conversation.
+            session_key = getattr(session, "_session_key", None)
             self.conversation = await self._get_anon_conversation(conversation_id, session_key)
         else:
             self.conversation = await self._get_user_conversation(conversation_id, user)
@@ -44,18 +46,26 @@ class ChatConsumer(WebSocketAuthMixin, AsyncWebsocketConsumer):
         pass
 
     async def receive(self, text_data):
-        data = json.loads(text_data)
+        try:
+            data = json.loads(text_data)
+        except json.JSONDecodeError:
+            await self.send(json.dumps({"type": "error", "message": "Invalid JSON."}))
+            return
+
         user_content = data.get("message", "").strip()
         if not user_content:
             return
 
-        await self._save_message(Message.Role.USER, user_content)
-        history = await self._get_history()
-        system = self.conversation.system_prompt or "You are a helpful assistant."
-        attachment_context = await self._get_attachment_context()
-        if attachment_context:
-            system = f"{system}\n\n--- Context from uploaded files ---\n\n{attachment_context}"
-        await self._stream_ai_response(history, system)
+        try:
+            await self._save_message(Message.Role.USER, user_content)
+            history = await self._get_history()
+            system = self.conversation.system_prompt or "You are a helpful assistant."
+            attachment_context = await self._get_attachment_context()
+            if attachment_context:
+                system = f"{system}\n\n--- Context from uploaded files ---\n\n{attachment_context}"
+            await self._stream_ai_response(history, system)
+        except Exception as exc:
+            await self.send(json.dumps({"type": "error", "message": str(exc)}))
 
     async def _stream_ai_response(self, history: list[dict], system: str):
         client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)

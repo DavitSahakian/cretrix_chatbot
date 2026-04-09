@@ -760,13 +760,21 @@
         }
         enableInput();
         loadConversations(); // refresh title/timestamp in sidebar
+      } else if (msg.type === 'error') {
+        if (streamBubble) {
+          streamBubble.classList.remove('streaming');
+          streamBubble = null;
+        }
+        showToast(msg.message || 'An error occurred', true);
+        enableInput();
       }
     };
 
     ws.onerror = () => showToast('WebSocket error', true);
     ws.onclose = ({ code }) => {
       if (code === 4001) showToast('Authentication required', true);
-      if (code === 4004) showToast('Conversation not found', true);
+      else if (code === 4004) showToast('Conversation not found', true);
+      enableInput();
     };
   }
 
