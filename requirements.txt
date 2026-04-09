@@ -1,0 +1,12 @@
+Django==4.2.30
+channels==4.3.2
+channels-redis==4.3.0
+daphne==4.2.1
+psycopg2-binary==2.9.11
+python-dotenv==1.2.2
+openai==2.31.0
+djangorestframework==3.17.1
+djangorestframework-simplejwt==5.5.1
+django-cors-headers==4.9.0
+pypdf==6.9.2
+python-docx==1.2.0
