@@ -498,6 +498,8 @@
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
     currentConvId = null;
+    attachments = [];
+    renderFileChips();
     closeWs();
     renderAuth();
     loadConversations();
@@ -720,6 +722,8 @@
   }
 
   function showEmpty() {
+    attachments = [];
+    renderFileChips();
     document.getElementById('messages').innerHTML = `
       <div class="empty-state">
         <div class="icon">💬</div>
